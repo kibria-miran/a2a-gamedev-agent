@@ -1,14 +1,16 @@
 # A2A Game Dev Agent
 
 Three independent agents, built separately, negotiate and produce a playable
-2D game over a minimal subset of the A2A protocol — same architecture as the
-A2A negotiation demo (`pr=a2a-demo===done`), applied to generative game dev.
+2D game over a minimal subset of the A2A protocol — an A2A negotiation
+architecture applied to generative game dev.
 
 - **Designer** — owns the game brief; negotiates the spec with the Coder.
 - **Coder** — builds the game once the spec is signed; compile-and-fix loop.
 - **Critic** — reviews the built binary; the only role that can accept.
 
-Status: **v1.1 complete — Phases 1–7 built and measured.** The full
+Status: **v1.1 complete — Phases 1–7 built and measured** (package version
+`0.1.0` in `pyproject.toml`; `v1.1` refers to the architecture milestone).
+The full
 three-agent lifecycle runs end to end: `offer → counter → spec_signed →
 build (once) → R20 fetch+verify → critic accept → completed`. The service
 (agent card, JSON-RPC SendMessage/GetTask/CancelTask, R17–R21 guards, R20
@@ -67,6 +69,36 @@ tests/test_slow.py      # real subprocesses: S9 kill-9 resume, S10 concurrency,
 tests/fake_nim_server.py# fake NIM HTTP API for the slow tier
 ```
 
+## Prerequisites & Setup
+
+Supported OS: **Linux** (the sandbox relies on Linux network namespaces and `prlimit`).
+
+Required tools:
+- Python `>=3.11`
+- `cc` and `g++` (the harness is compiled into every game)
+- `prlimit` (from `util-linux`)
+- `bwrap` (`bubblewrap`) with working `--unshare-net` support (preferred), or
+  `unshare -n` as a fallback when it works on the host
+
+The sandbox intentionally **fails closed**: if neither `bwrap --unshare-net` nor
+`unshare -n` can create a network namespace on your host, builds are refused
+rather than compiling or running untrusted generated code without isolation.
+
+Bootstrap the virtual environment and verify host prerequisites:
+
+```bash
+make setup          # creates .venv and installs requirements.txt
+make doctor         # checks Python, compilers, prlimit, bwrap/unshare, packages
+```
+
+Or manually:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
+```
+
 ## Test
 
 ```bash
@@ -76,9 +108,7 @@ make slow           # opt-in: real subprocesses (kill-9 resume, concurrency, LLM
 make all            # everything, including slow compiles
 ```
 
-Requires `cc` and `g++` (the harness is compiled into every game). Uses a
-venv at `.venv` by default (`PYTHON=...` to override); install
-`requirements.txt` plus `pytest`, `ruff`, and `mypy`.
+Uses `.venv/bin/python` by default (`PYTHON=...` to override).
 
 ## Evals
 
@@ -90,7 +120,9 @@ venv at `.venv` by default (`PYTHON=...` to override); install
 X1/X2/X3/X5 use `evals/stress_brief.json` (a deliberately hostile brief) so
 negotiation actually happens; X7/X8 use the reference brief. Live arms need
 `NIM_MODEL`/`NVIDIA_API_KEY` in `.env`. Results land in `evals/results/`
-(gitignored except `.gitkeep`) and are summarized in `docs/WRITE_UP.md`.
+(gitignored except `.gitkeep`). Numbers reported in `docs/WRITE_UP.md` are
+author-reported measurements from a host with working `bwrap --unshare-net`;
+reproduce them with the commands above.
 
 ## The 3-minute demo
 
